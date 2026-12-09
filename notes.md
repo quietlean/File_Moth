@@ -145,3 +145,18 @@ Der aufbau vom Destination Vektor ist:
 Vec<String> = [safe-mode, Ziel, bundle/compression-mode] 
 
 -> custom command könnte noch dazu kommen
+
+# Rusty Wormhole
+
+https://github.com/magic-wormhole/magic-wormhole.rs 
+
+- Damit kann man direkt in einer Rust app Datein verschlüsselt durchs internet zu empfänger schicken
+- Hätte ähnlichen Nutzen wie Tailscale, aber wäre nicht dran gebunden 
+
+**Vorteile**
+- unabhängig von jeglichen externen Anbietern (tailscale)
+- kann direkt an einen Ordner geschickt werden
+
+**Nachteile**
+- App müsste auf beiden Geräten installiert sein/ ok Tailscale auch 
+- Es kann nur kompletter Ordner kopiert werden

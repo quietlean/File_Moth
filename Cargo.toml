@@ -16,3 +16,4 @@ serde = { version = "1.0.229", features = ["derive"] }
 tick = "0.7.1"
 toml = "1.1.8"
 toml_edit = "0.25.17"
+walkdir = "2.5.1"

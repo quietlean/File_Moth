@@ -294,7 +294,7 @@ pub fn safe_dir (all: &str, config: Config){
         println!("\n");
         view_projects("n");
         //println!("\n");
-        println!("Type [b] if you want to go back.");
+        //println!("Type [b] if you want to go back.");
     }
 
 
@@ -314,7 +314,7 @@ pub fn safe_dir (all: &str, config: Config){
 
     // when user chooses to only safe one project
     if all == "n" {
-        let mut input = print_input("\x1b[1mEnter the Number of the project you want to safe:\x1b[0m");
+        let mut input = print_input("\x1b[1mEnter the Number of the project you want to safe. Enter [b] to go back.\x1b[0m");
 
         loop {
 
@@ -351,6 +351,8 @@ pub fn safe_dir (all: &str, config: Config){
     while index <= count {
         // Looping through all destinations of a single project
         for dest in &config.project.destination[index] {
+
+            com::walkdir_hashmap(&config.project.origin[index]);
 
             // Depending on what number is in the mode-entry (dest[0]) of the Vector the right safe is selected
             // dest = ["1", "/user/path/", "zip"]
@@ -623,13 +625,39 @@ pub fn pick_folder_ext () -> Option<String> {
 
     // The exectuable which opens the picker is called
     // It prints the path to stdout which is collected by ".output"
-    let out = match Command::new("./file_pick_macos").output() {
-            Ok(out) => out,
-            Err(e) => {
-                eprintln!("failed to pick folder: {e}");
-                return None;
-            }
-        };
+    // Depending on which platform is used to compile the compiler chooses the fitting part of code
+
+    let out;
+
+    if cfg!(target_os = "macos"){
+        //macOS
+        out = match Command::new("./file_pick_macos").output() {
+                Ok(out) => out,
+                Err(e) => {
+                    eprintln!("failed to pick folder: {e}");
+                    return None;
+                }
+            };
+    }else if cfg!(target_os = "windows"){
+        // Windows
+        out = match Command::new("./file_pick_windows.exe").output() {
+                Ok(out) => out,
+                Err(e) => {
+                    eprintln!("failed to pick folder: {e}");
+                    return None;
+                }
+            };
+    }else {
+        // Linux
+        // Die Linux Version muss noch erzeugt werden
+        out = match Command::new("./file_pick_macos").output() {
+                Ok(out) => out,
+                Err(e) => {
+                    eprintln!("failed to pick folder: {e}");
+                    return None;
+                }
+            };
+    }
 
     // check if the picking worked
     if !out.status.success() {
@@ -1046,10 +1074,11 @@ fn delete_project (mut config: Config){
 
 pub fn edit_projects(){
 
+    let colour = "1;38;5;190m";
     //Options for project editing are printed
-    println!("  \x1b[1;94ma:\x1b[0m add new project");
-    println!("  \x1b[1;94md:\x1b[0m delete existing project");
-    println!("  \x1b[1;94mb:\x1b[0m go back");
+    println!("  \x1b[{colour}a:\x1b[0m add new project");
+    println!("  \x1b[{colour}d:\x1b[0m delete existing project");
+    println!("  \x1b[{colour}b:\x1b[0m go back");
 
     let input = print_input("");
 
@@ -1106,7 +1135,7 @@ pub fn view_projects (addiotional: &str) {
                 },
             };
 
-            println!("\x1b[107;30mProject Overview\x1b[0m");
+            println!("\n\x1b[107;30mProject Overview\x1b[0m");
 
             for proj in 0 .. amount {
                 println!("\x1b[1;95m{}]\x1b[0m {}", proj + 1, config.project.name[proj]);

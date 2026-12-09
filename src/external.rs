@@ -4,6 +4,9 @@ pub mod com {
 
     use std::process::Command;
     use std::path::Path;
+    use walkdir::WalkDir;
+    use std::collections::HashMap;
+    use std::time::UNIX_EPOCH;
     use crate::utils::{self, print_input, pause, pick_folder_ext, Project};
 
     pub fn setup_destination(manual: &str, new_proj: &Project) -> Option<Vec<String>> {
@@ -228,6 +231,61 @@ pub mod com {
         }
     }
 
+    pub fn walkdir_hashmap (path: &String) {
 
+        //println!("++ Objects in: {}", path);
+
+
+        // Hier kann ich dann FilterEntry benutzen um in Ordner die nicht modifiziert wurden nicht reinzugehen
+        // https://docs.rs/walkdir/latest/walkdir/struct.FilterEntry.html
+        // obwohl brauch ich glaube garnicht
+        let mut map = HashMap::new();
+        for entry in WalkDir::new(path) {
+
+            let result = match entry {
+                Ok(dir) => {
+                    dir
+                }
+                Err(e) => {
+                    println!("error while walking directory: {}", e);
+                    continue;
+                }
+            };
+
+            let mod_time;
+            match result.metadata() {
+                    Ok(meta) => {
+                        let modified = match meta.modified() {
+                            Ok(mtime) => mtime,
+                            Err(e) => {
+                                eprintln!("no modification time for {}: {}", result.path().display(), e);
+                                continue;
+                            }
+                        };
+
+                        // Als Unix-Timestamp:
+                        let secs = modified.duration_since(UNIX_EPOCH)
+                            .map(|d| d.as_secs())
+                            .unwrap_or(0);
+
+                        mod_time = secs;
+                    }
+                    Err(e) => {
+                        eprintln!("could not read metadata for {}: {}", result.path().display(), e);
+                        mod_time = 0;
+                    }
+                }
+
+            map.insert(result.path().to_string_lossy().into_owned(), mod_time);
+
+            //println!("- {}", &result.path().display());
+        }
+
+        println!("++ HashMap:");
+
+        for (object, time) in &map {
+            println!("- {}: {} ", object, time);
+        }
+    }
 
 }
