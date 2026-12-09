@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf}; //, PathBuf
 use std::fs;
 use serde::Deserialize;
 use toml_edit::{Array, DocumentMut, Item, Table, Value}; //, value
-use mac_notification_sys::*; // Sending System Notifications
+//use mac_notification_sys::*; // Sending System Notifications
 use dir;
 //use rfd; // Opening Finder to select Folder
 //use native_dialog::{DialogBuilder}; // Also a crate to display file choosers
@@ -132,27 +132,7 @@ pub fn menu_print () {
 
 }
 
-fn system_message (message: &str) {
 
-    // I think this can only be done once -> otherwise error
-    // tell macOS which app "owns" the notification first
-    let bundle = get_bundle_identifier_or_default("terminal"); // or "finder", your own bundle id, ...
-    if let Err(error) = set_application(&bundle){
-        println!("error: {}", error);
-    }
-
-    // Builds and sends a System Notification
-    // When Terminal is in Scope (aka you have the terminal-window in focus) the message won't be shown
-    let mut note = Notification::new();
-    let note = note
-        .content_image("/Users/lengather/Pictures/Bones/hello-fuckin-kitty-big-1.png")
-        .title("File Moth")
-        .message(message);
-
-    if let Err(error) = note.send() {
-        println!("Notification couldnt be send: {}", error);
-    }
-}
 
 // Checks whether or not the config file exists.
 pub fn file_check(){
@@ -436,7 +416,7 @@ pub fn safe_dir (all: &str, config: Config){
 
     if all == "n" {
         println!("The project has been safed.");
-        system_message("Project safed");
+        //system_message("Project safed");
     } else {
         println!("All projects have been safed.");
     }

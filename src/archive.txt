@@ -1,0 +1,24 @@
+Funktion um System Message zu printen. Weil es mac speziefisch ist habe ich erstmal rausgenommen.
+Nutzt = mac_notifications_sys crate
+
+fn system_message (message: &str) {
+
+    // I think this can only be done once -> otherwise error
+    // tell macOS which app "owns" the notification first
+    let bundle = get_bundle_identifier_or_default("terminal"); // or "finder", your own bundle id, ...
+    if let Err(error) = set_application(&bundle){
+        println!("error: {}", error);
+    }
+
+    // Builds and sends a System Notification
+    // When Terminal is in Scope (aka you have the terminal-window in focus) the message won't be shown
+    let mut note = Notification::new();
+    let note = note
+        .content_image("/Users/lengather/Pictures/Bones/hello-fuckin-kitty-big-1.png")
+        .title("File Moth")
+        .message(message);
+
+    if let Err(error) = note.send() {
+        println!("Notification couldnt be send: {}", error);
+    }
+}
