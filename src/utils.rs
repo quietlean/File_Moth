@@ -10,7 +10,7 @@ use std::fs;
 use serde::Deserialize;
 use toml_edit::{Array, DocumentMut, Item, Table, Value}; //, value
 //use mac_notification_sys::*; // Sending System Notifications
-use dir;
+use dirs; // Finding the platform specific config folder
 //use rfd; // Opening Finder to select Folder
 //use native_dialog::{DialogBuilder}; // Also a crate to display file choosers
 
@@ -137,8 +137,10 @@ pub fn menu_print () {
 // Checks whether or not the config file exists.
 pub fn file_check(){
 
-    let path_folder: PathBuf = dir::home_dir().expect("home directory not found").join(".config/file_moth");
-    let path_config: PathBuf = dir::home_dir().expect("home directory not found").join(".config/file_moth/file_moth_config.toml");
+    //let path_folder: PathBuf = dir::home_dir().expect("home directory not found").join(".config/file_moth");
+    //let path_config: PathBuf = dir::home_dir().expect("home directory not found").join(".config/file_moth/file_moth_config.toml");
+    let path_folder: PathBuf = dirs::config_dir().expect("Config directory not found").join("file_moth");
+    let path_config: PathBuf = dirs::config_dir().expect("Config directory not found").join("file_moth/file_moth_config.toml");
 
     println!("++ Path: {}", &path_config.display());
 
@@ -432,7 +434,7 @@ fn read_toml(path: &str) -> Result<Config, String> {
 //open up the project toml
 pub fn open_toml()-> Result<Config,()> {
 
-    let path_config: PathBuf = dir::home_dir().expect("home directory not found").join(".config/file_moth/file_moth_config.toml");
+    let path_config: PathBuf = dirs::config_dir().expect("Config directory not found").join("file_moth/file_moth_config.toml");
 
     let path_str;
     match path_config.to_str() {
@@ -521,7 +523,7 @@ fn change_toml (config: Config) -> Result<(), Box<dyn Error>>{
     //let proj = config.project;
     //let amount = config.general.amount;
 
-    let path_config: PathBuf = dir::home_dir().expect("home directory not found").join(".config/file_moth/file_moth_config.toml");
+    let path_config: PathBuf = dirs::config_dir().expect("Config directory not found").join("file_moth/file_moth_config.toml");
 
     let path_str;
     match path_config.to_str() {
