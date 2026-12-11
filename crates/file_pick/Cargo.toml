@@ -1,0 +1,7 @@
+[package]
+name = "file_pick"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rfd = "0.18.0"

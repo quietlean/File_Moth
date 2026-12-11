@@ -242,6 +242,7 @@ pub mod com {
         let mut map = HashMap::new();
         for entry in WalkDir::new(path) {
 
+            // entry contains either Ok(x) or Err(x)
             let result = match entry {
                 Ok(dir) => {
                     dir
