@@ -18,6 +18,10 @@ use dirs; // Finding the platform specific config folder
 //mod external;
 use crate::external::com;
 
+// colour for sub menus
+const COLOUR_SUB_MENU: &str = "38;5;112;1m"; // 1;38;5;190m (hellgrün)
+const COLOUR_MENU: &str = "38;5;112;1m"; // 1;92m (normal green)
+
 #[derive(Debug, Deserialize, Clone)]
 pub struct Config {
     general: General,
@@ -108,12 +112,12 @@ pub fn menu_print_intro(){
     //println!("┌──────────────────────────┐");
     println!("│You have \x1b[1;95m{}\x1b[0m projects.    {}│", count, spaces); // \x1b[38;5;239mv1.0\x1b[0m
     println!("├──────────────────────────┤");
-    println!("│\x1b[1;92m1:\x1b[0m safe all projects      │");
-    println!("│\x1b[1;92m2:\x1b[0m safe a project         │");
-    println!("│\x1b[1;92m3:\x1b[0m edit projects          │");
-    println!("│\x1b[1;92m4:\x1b[0m view projects          │");
-    println!("│\x1b[1;92m5:\x1b[0m Settings               │");
-    println!("│\x1b[1;92mq:\x1b[0m quit application       │");
+    println!("│\x1b[{COLOUR_MENU}1:\x1b[0m safe all projects      │");
+    println!("│\x1b[{COLOUR_MENU}2:\x1b[0m safe a project         │");
+    println!("│\x1b[{COLOUR_MENU}3:\x1b[0m edit projects          │");
+    println!("│\x1b[{COLOUR_MENU}4:\x1b[0m view projects          │");
+    println!("│\x1b[{COLOUR_MENU}5:\x1b[0m Settings               │");
+    println!("│\x1b[{COLOUR_MENU}q:\x1b[0m quit application       │");
     println!("└──────────────────────────┘");
 
     //let input = print_input("hahahahahahp");
@@ -122,13 +126,13 @@ pub fn menu_print_intro(){
 
 pub fn menu_print () {
     println!("\n");
-    println!("\x1b[107;30mBack to the main menu.\x1b[0m");
-    println!("\x1b[1;92m1:\x1b[0m safe all projects      ");
-    println!("\x1b[1;92m2:\x1b[0m safe a project         ");
-    println!("\x1b[1;92m3:\x1b[0m edit projects          ");
-    println!("\x1b[1;92m4:\x1b[0m view projects          ");
-    println!("\x1b[1;92m5:\x1b[0m Settings               ");
-    println!("\x1b[1;92mq:\x1b[0m quit application       ");
+    //println!("\x1b[107;30mBack to the main menu.\x1b[0m");
+    println!("┌─┐ \x1b[{COLOUR_MENU}1:\x1b[0m safe all projects      ");
+    println!("│M│ \x1b[{COLOUR_MENU}2:\x1b[0m safe a project         ");
+    println!("│E│ \x1b[{COLOUR_MENU}3:\x1b[0m edit projects          ");
+    println!("│N│ \x1b[{COLOUR_MENU}4:\x1b[0m view projects          ");
+    println!("│U│ \x1b[{COLOUR_MENU}5:\x1b[0m Settings               ");
+    println!("└─┘ \x1b[{COLOUR_MENU}q:\x1b[0m quit application       ");
 
 }
 
@@ -613,7 +617,7 @@ pub fn pick_folder_ext () -> Option<String> {
 
     if cfg!(target_os = "macos"){
         //macOS
-        out = match Command::new("./file_pick_macos").output() {
+        out = match Command::new("./file_pick").output() {
                 Ok(out) => out,
                 Err(e) => {
                     eprintln!("failed to pick folder: {e}");
@@ -622,7 +626,7 @@ pub fn pick_folder_ext () -> Option<String> {
             };
     }else if cfg!(target_os = "windows"){
         // Windows
-        out = match Command::new("./file_pick_windows.exe").output() {
+        out = match Command::new("./file_pick.exe").output() {
                 Ok(out) => out,
                 Err(e) => {
                     eprintln!("failed to pick folder: {e}");
@@ -669,9 +673,11 @@ fn add_project(mut config: Config, manual: &str){
 
     // I cloud also just write into the config thats passed
     let mut new_proj = config.project.clone();
+    let colour = "38;5;219;1m"; //38;5;50;1m (türkis)
 
     // 1
-    let input_string = print_input("[1/4] \x1b[38;5;50;1mPlease enter a projectname:\x1b[0m");
+    println!("[1/4] \x1b[{colour}Please enter a projectname:\x1b[0m");
+    let input_string = print_input("");
     new_proj.name.push(input_string);
 
     // This one is gonna be reused for destination
@@ -682,7 +688,7 @@ fn add_project(mut config: Config, manual: &str){
 
     // If manual is turned off in the settings
     if manual == "n" {
-        println!("[2/4] \x1b[38;5;50;1mPlease select the directory you want to safe.\x1b[0m \x1b[1;37m[Press Enter]\x1b[0m");
+        println!("[2/4] \x1b[{colour}Please select the directory you want to safe.\x1b[0m \x1b[1;37m[Press Enter]\x1b[0m");
         pause();
 
         // HIER JZ ANDERES PROGRAMM RUFEN
@@ -701,7 +707,8 @@ fn add_project(mut config: Config, manual: &str){
         };
     } else {
         // Manual input of origin path
-        let mut path_str = print_input("[2/4] \x1b[38;5;50;1mPlease enter the full path to the directory you want to safe:\x1b[0m");
+        println!("[2/4] \x1b[{colour}Please enter the full path to the directory you want to safe:\x1b[0m");
+        let mut path_str = print_input("");
 
         loop {
 
@@ -734,7 +741,7 @@ fn add_project(mut config: Config, manual: &str){
     // Destination is gonna be safed in there in all cases
     let mut dest_vec = Vec::new();
 
-    println!("\n[3/4] \x1b[38;5;50;1mDestination\x1b[0m");
+    println!("\n[3/4] \x1b[{colour}Destination\x1b[0m");
     println!("\x1b[1mThere are multiple options where and how to safe your origin-directory. Select one:\x1b[0m");
     println!("  \x1b[1m1.\x1b[0m Safe to directory on your device or your network");
     println!("  \x1b[1m2.\x1b[0m Safe via Tailscale (using Taildrop)");
@@ -833,7 +840,8 @@ fn add_project(mut config: Config, manual: &str){
     // 4
     // Dameon mode --------------------------------------
 
-    let mut choice = print_input("[4/4] \x1b[38;5;50;1mDo you want to enable auto-safe? [y/n]\x1b[0m");
+    println!("[4/4] \x1b[{colour}Do you want to enable auto-safe? [y/n]\x1b[0m");
+    let mut choice = print_input("");
     //println!("received = {}", choice);
     loop {
         match choice.trim() {
@@ -1056,11 +1064,11 @@ fn delete_project (mut config: Config){
 
 pub fn edit_projects(){
 
-    let colour = "1;38;5;190m";
+
     //Options for project editing are printed
-    println!("  \x1b[{colour}a:\x1b[0m add new project");
-    println!("  \x1b[{colour}d:\x1b[0m delete existing project");
-    println!("  \x1b[{colour}b:\x1b[0m go back");
+    println!("  \x1b[{COLOUR_SUB_MENU}a:\x1b[0m add new project");
+    println!("  \x1b[{COLOUR_SUB_MENU}d:\x1b[0m delete existing project");
+    println!("  \x1b[{COLOUR_SUB_MENU}b:\x1b[0m go back");
 
     let input = print_input("");
 
@@ -1166,33 +1174,59 @@ pub fn settings () {
         },
     };
 
+    let colour_on = "38;5;39m"; // 92m
+    let colour_off = "38;5;27m"; //95m
+
     loop {
 
-        println!("\n  \x1b[107;30mEnter the number of the setting you want to adjust. Enter [b] to go back.\x1b[0m");
+        println!("\n  \x1b[1mEnter the number of the setting you want to adjust. Enter [b] to go back.\x1b[0m");
 
         // print settings depending on state
         if config.settings.notifications == 0  {
             // if "off"
-           println!("  \x1b[1;94m1:\x1b[0m notifications  [on/\x1b[95moff\x1b[0m]");
+           println!("  \x1b[{COLOUR_SUB_MENU}1:\x1b[0m notifications  [on/\x1b[{colour_off}off\x1b[0m]");
         } else {
             // if "on"
-            println!("  \x1b[1;94m1:\x1b[0m notifications  [\x1b[92mon\x1b[0m/off]");
+            println!("  \x1b[{COLOUR_SUB_MENU}1:\x1b[0m notifications  [\x1b[{colour_on}on\x1b[0m/off]");
         }
 
         if config.settings.manual_input == 0 {
             // if "off"
-            println!("  \x1b[1;94m2:\x1b[0m manual input   [on/\x1b[95moff\x1b[0m]");
+            println!("  \x1b[{COLOUR_SUB_MENU}2:\x1b[0m manual input   [on/\x1b[{colour_off}off\x1b[0m]");
         } else {
             // if "on"
-            println!("  \x1b[1;94m2:\x1b[0m manual input   [\x1b[92mon\x1b[0m/off]");
+            println!("  \x1b[{COLOUR_SUB_MENU}2:\x1b[0m manual input   [\x1b[{colour_on}on\x1b[0m/off]");
         }
 
 
-        //println!("  \x1b[1;94mb:\x1b[0m go back");
+        //println!("  \x1b[{COLOUR_SUB_MENU}b:\x1b[0m go back");
 
 
         loop {
-            let input = print_input("");
+            //let input = print_input("");
+
+            println!(""); // This creates an empty line and a linebreak
+            // That means we have
+            // Enter the number etc.
+            // 1:
+            // 2:
+            // (empty line)
+            // (empty line)
+            print!("\x1b[1A"); // This moves the cursor up to the upper empty line
+            io::stdout().flush().unwrap();
+
+            print!(">  "); // this is printed in the upper empty line
+            io::stdout().flush().unwrap();
+            // that way we already have an empty line below the input line before one is created by the user pressing enter
+            // this prevents the sudden creation of an empty line below the input that is caused be ENTERING the input
+
+            let mut input = String::new();
+
+            if let Err(error) = io::stdin().read_line(&mut input) {
+                println!("Error while reading input: {}", error);
+            }
+
+
 
             match input.trim() {
                 "1" => {

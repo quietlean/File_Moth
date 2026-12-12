@@ -20,5 +20,12 @@ cargo run -p file_moth
 ```
 You can find more information on cargo workspaces [here](https://doc.rust-lang.org/cargo/reference/workspaces.html).
 
+I have definied some aliases in this cargo project under _.cargo/config.toml_. Aliases are acronyms for cargo commands. You can create them so you don't always have to type the whole command. This project has the follwing aliases: 
+
+`cargo rd` = `cargo run -p file_moth` -> A shortcut to run the debug of File Moth.
+
+`cargo m` = `cargo run -p mover` -> A shortcut to run the file mover. 
+
+Now that I've mentioned the file mover I'll give it a lil explanation. It moves the binarie _file_picker_ to the root directory. I put it in root so that you can call it directly when running _file_moth_. **Importend:** You have to run the mover before running _file_moth_ for the first time.
 
 ![File Moth Logo](/ornamentation/Moth-3.png)
