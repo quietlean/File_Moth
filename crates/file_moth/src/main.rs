@@ -1,13 +1,10 @@
-//use std::io::{self};
-//use std::{process};
+mod utils;
 mod external;
-//use crate::external::com;
+mod structs;
+
+//use crate::structs::structs::{Config, Settings, Project, General};
 
 use crate::utils::{art, edit_projects, file_check, menu_print, menu_print_intro, safe_dir, view_projects, open_toml};
-
-
-// Functions are in "utils.rs".
-mod utils;
 
 fn main() {
 

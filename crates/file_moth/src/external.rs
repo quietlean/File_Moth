@@ -7,7 +7,10 @@ pub mod com {
     use walkdir::WalkDir;
     use std::collections::HashMap;
     use std::time::UNIX_EPOCH;
-    use crate::utils::{self, print_input, pause, pick_folder_ext, Project};
+
+
+    use crate::utils::{self, print_input, pause, pick_folder_ext};
+    use crate::structs::{Project};
 
     pub fn setup_destination(manual: &str, new_proj: &Project) -> Option<Vec<String>> {
 

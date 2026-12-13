@@ -7,7 +7,6 @@ use indicatif::ProgressBar;
 use std::process::Command;
 use std::path::{Path, PathBuf}; //, PathBuf
 use std::fs;
-use serde::Deserialize;
 use toml_edit::{Array, DocumentMut, Item, Table, Value}; //, value
 //use mac_notification_sys::*; // Sending System Notifications
 use dirs; // Finding the platform specific config folder
@@ -17,40 +16,11 @@ use dirs; // Finding the platform specific config folder
 
 //mod external;
 use crate::external::com;
+use crate::structs::{Config}; // Only Config needs to be imported
 
 // colour for sub menus
 const COLOUR_SUB_MENU: &str = "38;5;112;1m"; // 1;38;5;190m (hellgrün)
 const COLOUR_MENU: &str = "38;5;112;1m"; // 1;92m (normal green)
-
-#[derive(Debug, Deserialize, Clone)]
-pub struct Config {
-    general: General,
-    project: Project,
-    settings: Settings,
-}
-
-#[derive(Debug, Deserialize, Clone)]
-struct General {
-    amount: i64,
-    daytime: Vec<i64>,
-    weekday: Vec<i64>,
-    monthday: Vec<i64>
-}
-
-#[derive(Debug, Clone, serde::Serialize, Deserialize)]
-struct Settings {
-    notifications: i64,
-    manual_input: i64
-}
-
-#[derive(Debug, Clone, serde::Serialize, Deserialize)]
-pub struct Project {
-    pub name: Vec<String>,
-    pub origin: Vec<String>,
-    //destination: Vec<Vec<String>>,
-    pub destination: Vec<Vec<Vec<String>>>,
-    daemon: Vec<i64>
-}
 
 pub fn print_input(message: &str) -> String{
 
@@ -77,6 +47,11 @@ pub fn print_input(message: &str) -> String{
     //} else {
     //    return input;
     //}
+}
+
+fn print_heading (text: &str){
+    let colour = "38;5;190;1m";
+    println!("╚════╡\x1b[{colour} {text}\x1b[0m");
 }
 
 pub fn menu_print_intro(){
@@ -108,8 +83,9 @@ pub fn menu_print_intro(){
     // Escape Codes: https://gist.github.com/fnky/458719343aabd01cfb17a3a4f7296797
     // ASCII Symboles: https://www.ee.ucl.ac.uk/mflanaga/java/HTMLandASCIItableC1.html
     println!("\n");
-    println!("\x1b[48;5;225;30m    Welcome to File Moth    \x1b[0m");  // println!("\x1b[47;30m⊛   Welcome to File Warp!  ⊛\x1b[0m");
-    //println!("┌──────────────────────────┐");
+    //println!("\x1b[48;5;225;30m    Welcome to File Moth    \x1b[0m");  // println!("\x1b[47;30m⊛   Welcome to File Warp!  ⊛\x1b[0m");
+    print_heading("Welcome to File Moth");
+    println!("┌──────────────────────────┐");
     println!("│You have \x1b[1;95m{}\x1b[0m projects.    {}│", count, spaces); // \x1b[38;5;239mv1.0\x1b[0m
     println!("├──────────────────────────┤");
     println!("│\x1b[{COLOUR_MENU}1:\x1b[0m safe all projects      │");
@@ -125,14 +101,22 @@ pub fn menu_print_intro(){
 }
 
 pub fn menu_print () {
-    println!("\n");
+    //println!("\n");
     //println!("\x1b[107;30mBack to the main menu.\x1b[0m");
-    println!("┌─┐ \x1b[{COLOUR_MENU}1:\x1b[0m safe all projects      ");
-    println!("│M│ \x1b[{COLOUR_MENU}2:\x1b[0m safe a project         ");
-    println!("│E│ \x1b[{COLOUR_MENU}3:\x1b[0m edit projects          ");
-    println!("│N│ \x1b[{COLOUR_MENU}4:\x1b[0m view projects          ");
-    println!("│U│ \x1b[{COLOUR_MENU}5:\x1b[0m Settings               ");
-    println!("└─┘ \x1b[{COLOUR_MENU}q:\x1b[0m quit application       ");
+    print_heading("Menu");
+    //println!("┌─┐ \x1b[{COLOUR_MENU}1:\x1b[0m safe all projects      ");
+    //println!("│M│ \x1b[{COLOUR_MENU}2:\x1b[0m safe a project         ");
+    //println!("│E│ \x1b[{COLOUR_MENU}3:\x1b[0m edit projects          ");
+    //println!("│N│ \x1b[{COLOUR_MENU}4:\x1b[0m view projects          ");
+    //println!("│U│ \x1b[{COLOUR_MENU}5:\x1b[0m Settings               ");
+    //println!("└─┘ \x1b[{COLOUR_MENU}q:\x1b[0m quit application       ");
+
+    println!("\x1b[0m \x1b[{COLOUR_MENU}1:\x1b[0m safe all projects      ");
+    println!("\x1b[0m \x1b[{COLOUR_MENU}2:\x1b[0m safe a project         ");
+    println!("\x1b[0m \x1b[{COLOUR_MENU}3:\x1b[0m edit projects          ");
+    println!("\x1b[0m \x1b[{COLOUR_MENU}4:\x1b[0m view projects          ");
+    println!("\x1b[0m \x1b[{COLOUR_MENU}5:\x1b[0m Settings               ");
+    println!("\x1b[0m \x1b[{COLOUR_MENU}q:\x1b[0m quit application       ");
 
 }
 
@@ -276,8 +260,11 @@ pub fn safe_dir (all: &str, config: Config){
 
     // Overview of all projects
     if all == "n" {
+        println!("");
+        print_heading("Project Overview");
+        println!("\n\x1b[1mEnter the Number of the project you want to safe. Enter [b] to go back.\x1b[0m");
         //println!("\n\x1b[107;30mProject Overview:\x1b[0m");
-        println!("\n");
+        //println!("\n");
         view_projects("n");
         //println!("\n");
         //println!("Type [b] if you want to go back.");
@@ -300,11 +287,12 @@ pub fn safe_dir (all: &str, config: Config){
 
     // when user chooses to only safe one project
     if all == "n" {
-        let mut input = print_input("\x1b[1mEnter the Number of the project you want to safe. Enter [b] to go back.\x1b[0m");
+        let mut input = print_input("");
 
         loop {
 
             if input == "b" {
+                println!("\n");
                 return;
             }
 
@@ -919,10 +907,10 @@ fn add_project(mut config: Config, manual: &str){
     let position = &new_proj.name.len() - 1;
 
     println!("\n");
-    println!("\x1b[107;30mA new project has been created.\x1b[0m");
+    println!("\x1b[30mA new project has been created.\x1b[0m");
     println!("name:  \x1b[1;95m{}\x1b[0m", &new_proj.name[position]);
     println!("origin:  \x1b[1;95m{}\x1b[0m", &new_proj.origin[position]);
-    println!("selected destinations:");
+    println!("destinations:");
     //println!("destination: \x1b[1;95m{}\x1b[0m", new_proj.destination);
     let mut count = 1;
     for dest in &new_proj.destination[position] {
@@ -939,6 +927,7 @@ fn add_project(mut config: Config, manual: &str){
 
         count = count + 1;
     }
+    println!("");
 }
 
 // === DELETE PROJECT ===
@@ -950,10 +939,11 @@ fn delete_project (mut config: Config){
         return;
     }
 
-    println!("\n\x1b[107;30mProject Overview:\x1b[0m");
+    println!("");
+    print_heading("Project Overview");
+    println!("\n\x1b[1mEnter the Number of the project you want to delete. Enter [all] to delete all projects. Enter [b] to go back.\x1b[0m");
     view_projects("n");
-    println!("\n");
-    println!("Type [b] if you want to go back.");
+
 
     // Array entrys can only be selected with usize numbers but amount is i64 -> its converted to usize
     let amount = match usize::try_from(config.general.amount) {
@@ -967,11 +957,12 @@ fn delete_project (mut config: Config){
     // The index of the project in the array
     let index;
     let mut choice_all = "n";
-    let mut input = print_input("\x1b[93;1mEnter the Number of the project you want to delete. If you want to delte all projects enter [all].\x1b[0m");
+    let mut input = print_input("");
 
     loop {
 
         if input == "b" {
+            println!("");
             return;
         }
 
@@ -987,7 +978,7 @@ fn delete_project (mut config: Config){
 
                 // checking if the number is valid
                 if num > amount || num < 1 {
-                    input = print_input("\x1b[93;1mEnter valid input!\x1b[0m");
+                    input = print_input("\x1b[1mEnter valid input!\x1b[0m");
                     continue;
                 }
                  // index is calculated
@@ -995,7 +986,7 @@ fn delete_project (mut config: Config){
                 break;
             }
             Err(_) => {
-                input = print_input("\x1b[93;1mEnter valid input!\x1b[0m");
+                input = print_input("\x1b[1mEnter valid input!\x1b[0m");
                 continue;
             }
         };
@@ -1003,10 +994,10 @@ fn delete_project (mut config: Config){
 
     // Case all delete and normal delete
     if choice_all == "y" {
-        input = print_input("\x1b[93;1mAre you sure you want to delete all projects? [y/n]\x1b[0m");
+        input = print_input("\x1b[1mAre you sure you want to delete all projects? [y/n]\x1b[0m");
     } else {
         println!("You have selected project {}.", index + 1);
-        input = print_input("\x1b[93;1mAre you sure you want to delete this project? [y/n]\x1b[0m");
+        input = print_input("\x1b[1mAre you sure you want to delete this project? [y/n]\x1b[0m");
     }
 
     loop {
@@ -1044,6 +1035,7 @@ fn delete_project (mut config: Config){
 
             },
             "n" => {
+                println!("");
                 return;
             }
             _ => {
@@ -1058,6 +1050,7 @@ fn delete_project (mut config: Config){
         println!("Erorr while changing config file: {}", error);
     }
 
+    println!("");
 }
 
 // === ADDING PROJECT OPTION MENU ===
@@ -1125,7 +1118,15 @@ pub fn view_projects (addiotional: &str) {
                 },
             };
 
-            println!("\n\x1b[107;30mProject Overview\x1b[0m");
+            //println!("\n\x1b[107;30mProject Overview\x1b[0m");
+
+
+
+            // Functions can print there own heading if the short overview is displayed
+            if addiotional == "y" {
+                println!("\n");
+                print_heading("Project Overview");
+            }
 
             for proj in 0 .. amount {
                 println!("\x1b[1;95m{}]\x1b[0m {}", proj + 1, config.project.name[proj]);
@@ -1179,6 +1180,8 @@ pub fn settings () {
 
     loop {
 
+        println!("\n");
+        print_heading("Settings");
         println!("\n  \x1b[1mEnter the number of the setting you want to adjust. Enter [b] to go back.\x1b[0m");
 
         // print settings depending on state
@@ -1251,10 +1254,14 @@ pub fn settings () {
                     break;
                 }
                 "b" => {
+                    println!("\n");
                     return;
                 }
                 _ => {
-                    println!("\x1b[1mEnter valid input!\x1b[0m");
+                    print!("\x1b[1A\x1b[2K"); // move up 1 and erase the line
+                    print!("\x1b[3A\x1b[2K"); // move up 3 and erase the line
+                    println!("  \x1b[1mInput not valid! Enter the number of the setting you want to adjust. Enter [b] to go back.\x1b[0m"); //print new line
+                    print!("\x1b[2B"); // go back down 3
                 }
             }
         }
@@ -1267,11 +1274,10 @@ pub fn settings () {
         // refreshing the settings menu with escape codes
         // Go up one line (\x1b[1A) and delete the whole line (\x1b[2K)
         // needs to be adjustet if more lines are added to the settings menu
-        print!("\x1b[0A\x1b[2K");
-        print!("\x1b[0A\x1b[2K");
-        print!("\x1b[0A\x1b[2K");
-        print!("\x1b[0A\x1b[2K");
-        print!("\x1b[0A\x1b[2K");
+
+        for _ in 1..=8 {
+            print!("\x1b[0A\x1b[2K");
+        }
     }
 }
 
