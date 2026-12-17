@@ -26,6 +26,6 @@ I have definied some aliases in this cargo project under _.cargo/config.toml_. A
 
 `cargo m` = `cargo run -p mover` -> A shortcut to run the file mover. 
 
-Now that I've mentioned the file mover I'll give it a lil explanation. It moves the binarie _file_picker_ to the root directory. I put it in root so that you can call it directly when running _file_moth_. **Importend:** You have to run the mover before running _file_moth_ for the first time.
+Now that I've mentioned the file mover I'll give it a lil explanation. It moves the binarie _file_picker_ to the root directory. I put it in root so that you can call it directly when running _file_moth_.
 
 ![File Moth Logo](/ornamentation/Moth-3.png)

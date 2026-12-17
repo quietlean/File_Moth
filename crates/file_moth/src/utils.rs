@@ -1,17 +1,25 @@
-use std::io::{self};
+use std::io::{self, stdout};
+use std::fmt::{Write as _, format};
 use std::io::Write;
+use std::fs::OpenOptions;
 use std::{error::Error, fs::File};
-use std::time::Duration;
-//use csv_to_table::iter::CsvRecords;
+use std::time::{Duration, Instant};
+use std::sync::mpsc;
 use indicatif::ProgressBar;
 use std::process::Command;
 use std::path::{Path, PathBuf}; //, PathBuf
-use std::fs;
+use std::{fs, thread};
 use toml_edit::{Array, DocumentMut, Item, Table, Value}; //, value
+use rand;
 //use mac_notification_sys::*; // Sending System Notifications
 use dirs; // Finding the platform specific config folder
-//use rfd; // Opening Finder to select Folder
-//use native_dialog::{DialogBuilder}; // Also a crate to display file choosers
+
+use crossterm::{
+    cursor::{MoveTo, Show},
+    event::{self, Event, KeyCode, KeyEventKind},
+    execute,
+    terminal::{Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen},
+};
 
 
 //mod external;
@@ -21,6 +29,7 @@ use crate::structs::{Config}; // Only Config needs to be imported
 // colour for sub menus
 const COLOUR_SUB_MENU: &str = "38;5;112;1m"; // 1;38;5;190m (hellgrün)
 const COLOUR_MENU: &str = "38;5;112;1m"; // 1;92m (normal green)
+const COLOUR_HEADING: &str = "38;5;190;1m";
 
 pub fn print_input(message: &str) -> String{
 
@@ -49,12 +58,181 @@ pub fn print_input(message: &str) -> String{
     //}
 }
 
-fn print_heading (text: &str){
-    let colour = "38;5;190;1m";
-    println!("╚════╡\x1b[{colour} {text}\x1b[0m");
+fn debug_write (text: &String) {
+    let out = OpenOptions::new()
+            .append(true)
+            .create(true)      // Datei anlegen, falls sie nicht existiert
+            .open("wtf.txt");
+
+    let mut datei = match out {
+        Ok(dat) => dat,
+        Err(e) => {
+            println!("error while writing debug file: {e}");
+            return;
+        }
+    };
+
+    writeln!(datei, "{}", text).unwrap();
 }
 
-pub fn menu_print_intro(){
+fn print_heading (text: &str){
+    //let colour = "38;5;190;1m";
+    println!("╚════╡\x1b[{COLOUR_HEADING} {text}\x1b[0m");
+}
+
+fn moth_traj (pos_x: &mut u8, pos_y: &mut u8, motion: &mut Vec<u8>) {
+    // A new x position for the moth is generated. It can move in 2 directions if free:
+    // 1<-*->2
+    //    3 (3 = stay)
+
+    if motion[1] != 0 {
+        motion[1] = motion[1] - 1;
+        return;
+    }
+
+    if *pos_x == 0 || *pos_x == 14 {
+        // 1 of 3 times the moth touches the wall it takes a chill
+        let chill = rand::random_range(1..=4);
+        //let chill = 3;
+        if chill == 2 {
+            motion[1] = 5;
+            return;
+        }
+    }
+
+    let pos_x_move: u8 = rand::random_range(1..=3);
+    //println!("++ x pos move = {new_pos_x}");
+
+    match pos_x_move {
+        1 => {
+            // 1 = left
+            // moth can't move further left if it's already at left wall
+            if *pos_x == 0 {
+
+                *pos_x = *pos_x + 1;
+            }else{
+
+                *pos_x = *pos_x - 1;
+                debug_write(&format!("l motion: {}, pos_x: {}", motion[1], pos_x));
+            }
+        }
+        2 => {
+            //2 = right
+            // 16 is last before right wall. Because = [0..16].len = 17
+            if *pos_x == 14 {
+
+                *pos_x = *pos_x - 1;
+            }else{
+                *pos_x = *pos_x + 1;
+                debug_write(&format!("r motion: {}, pos_x: {}", motion[1], pos_x));
+            }
+        }
+        3 => {
+            // moth stays in x position
+        }
+        _ => {
+            // Wildcard needs to be there
+        }
+    }
+
+    // New y position is generated
+    //  1
+    //  *
+    //  2
+
+    let pos_y_move: u8 = rand::random_range(1..=2);
+
+    match pos_y_move {
+        1 => {
+            // 1 = up
+            // moth can't move further up if it's at the top
+            if *pos_y == 0 {
+
+                *pos_y = *pos_y + 1;
+            }else{
+                *pos_y = *pos_y - 1;
+            }
+        }
+        2 => {
+            //2 = down
+            // moth can't move further down if it's at the bottom
+            if *pos_y == 5 {
+
+                *pos_y = *pos_y - 1;
+            }else{
+                *pos_y = *pos_y + 1;
+            }
+        }
+        3 => {
+            // moth stays in y position
+        }
+        _ => {
+            // Wildcard needs to be there
+        }
+    }
+}
+
+fn moth_fly (line: u8, motion: &mut Vec<u8>, pos_x: &mut u8, pos_y: &mut u8) -> String{
+
+    // A good overview of how referencing (&mut) and derefercing (*) work:
+    // https://medium.com/@nidhinakranii/understanding-references-and-dereferencing-in-rust-2d48e82a56be
+
+    let mut moth_band = String::from("");
+
+    // If the moth is not in the current line a String with 17 spaces is returned
+    if line != *pos_y {
+        return "                 ".to_string();
+    }
+
+    //moth_band.push_str(&format!("\x1b[78m"));
+
+    // New band is generated.
+    for _ in 0..*pos_x {
+        moth_band.push(' ');
+    }
+
+    //let moth = "\x1b[91m*\x1b[0m";
+    // The escape codes are extra characters that we don't want considered in the amount of fillers
+    //let extra_len = moth.len() - 1;
+    //
+
+
+    if motion[1] != 0 {
+        // moth is in chill mode
+        if *pos_x == 0 {
+            moth_band.push_str("*3");
+        } else if *pos_x == 14 {
+            moth_band.push_str(" 4*");
+        }
+    } else {
+        // Moth is not in chill mode
+        if motion[0] == 1 {
+            moth_band.push_str("<*>"); //ε*з
+            motion[0] = 0;
+        } else {
+            moth_band.push_str("(*)");
+            motion[0] = 1;
+        }
+    }
+
+
+
+    // We still need some spaces to fill up the moth_band so it equals 17
+    let filler_spaces = 17 - moth_band.len();
+    //let filler_spaces = 0;
+    for _ in 0..filler_spaces {
+        moth_band.push(' ');
+    }
+
+    //moth_band.push_str(&format!("\x1b[0m"));
+
+    moth_band
+}
+
+pub fn menu_print_intro() -> String{
+
+    // muss das glaube alles nochmal umbauen mit crossterm: https://docs.rs/crossterm/latest/crossterm/
+
     //User options are printed.
     //let mut count = String::new();
     let count = match open_toml() {
@@ -83,21 +261,94 @@ pub fn menu_print_intro(){
     // Escape Codes: https://gist.github.com/fnky/458719343aabd01cfb17a3a4f7296797
     // ASCII Symboles: https://www.ee.ucl.ac.uk/mflanaga/java/HTMLandASCIItableC1.html
     println!("\n");
-    //println!("\x1b[48;5;225;30m    Welcome to File Moth    \x1b[0m");  // println!("\x1b[47;30m⊛   Welcome to File Warp!  ⊛\x1b[0m");
-    print_heading("Welcome to File Moth");
-    println!("┌──────────────────────────┐");
-    println!("│You have \x1b[1;95m{}\x1b[0m projects.    {}│", count, spaces); // \x1b[38;5;239mv1.0\x1b[0m
-    println!("├──────────────────────────┤");
-    println!("│\x1b[{COLOUR_MENU}1:\x1b[0m safe all projects      │");
-    println!("│\x1b[{COLOUR_MENU}2:\x1b[0m safe a project         │");
-    println!("│\x1b[{COLOUR_MENU}3:\x1b[0m edit projects          │");
-    println!("│\x1b[{COLOUR_MENU}4:\x1b[0m view projects          │");
-    println!("│\x1b[{COLOUR_MENU}5:\x1b[0m Settings               │");
-    println!("│\x1b[{COLOUR_MENU}q:\x1b[0m quit application       │");
-    println!("└──────────────────────────┘");
 
-    //let input = print_input("hahahahahahp");
-    //println!("{}", input);
+    let mut stdout = io::stdout();
+
+    crossterm::terminal::enable_raw_mode().expect("failed to enable raw mode");
+    execute!(stdout, Clear(ClearType::All)).unwrap();
+
+    let mut pos_x: u8 = rand::random_range(0..14); // 14 spaces + 3 columns moth = 17 columns
+    let mut pos_y: u8 = rand::random_range(0..5);
+    //let mut start: u8 = 1;
+    let mut input = String::new();
+    let frame_time = Duration::from_millis(200);
+    let mut dirty = false;
+
+    let mut motion = Vec::from([1, 0]); // This Vec stores data for the motion of the moth. The motions are easier to extend that way
+    // [0] = The wing flaps. Constantly alternating between 1 and 0
+    // [1] = Chill pause. The moth takes a chill on the wall and says something. 0 = not chilling
+
+    let input = 'frames: loop {
+        let mut frame = String::with_capacity(1024);
+        write!(frame, "{}{}", MoveTo(0, 0), Clear(ClearType::FromCursorDown)).unwrap();
+
+        let lines = [
+            &format!("╚════╡\x1b[{COLOUR_HEADING} Welcome to File Moth\x1b[0m"),
+            "┌──────────────────────────╥────────┬────────╖",
+            &format!("│You have \x1b[1;95m{}\x1b[0m projects.    {}║        │        ║", count, spaces),
+            "├──────────────────────────╢       ⋌⊠⋋       ║",
+            &format!("│\x1b[{COLOUR_MENU}1:\x1b[0m safe all projects      ║{}║", moth_fly(0, &mut motion, &mut pos_x, &mut pos_y)),
+            &format!("│\x1b[{COLOUR_MENU}2:\x1b[0m safe a project         ║{}║", moth_fly(1, &mut motion, &mut pos_x, &mut pos_y)),
+            &format!("│\x1b[{COLOUR_MENU}3:\x1b[0m edit projects          ║{}║", moth_fly(2, &mut motion, &mut pos_x, &mut pos_y)),
+            &format!("│\x1b[{COLOUR_MENU}4:\x1b[0m view projects          ║{}║", moth_fly(3, &mut motion, &mut pos_x, &mut pos_y)),
+            &format!("│\x1b[{COLOUR_MENU}5:\x1b[0m Settings               ║{}║", moth_fly(4, &mut motion, &mut pos_x, &mut pos_y)),
+            &format!("│\x1b[{COLOUR_MENU}q:\x1b[0m quit application       ║{}║", moth_fly(5, &mut motion, &mut pos_x, &mut pos_y)),
+            "└──────────────────────────╨─────────────────╜"
+        ];
+
+        for line in lines {
+            frame.push_str(line);
+            frame.push_str("\r\n");          // CR + LF — required in raw mode
+        }
+
+        write!(frame, ">  {}", input).unwrap();   // prompt line: NO trailing newline
+
+        stdout.write_all(frame.as_bytes()).unwrap();
+        stdout.flush().unwrap();
+
+        let deadline = Instant::now() + frame_time;
+        loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if !event::poll(remaining).unwrap_or(false) { break; }
+            match event::read().unwrap() {
+                Event::Key(k) if k.kind == KeyEventKind::Press => match k.code {
+                    KeyCode::Enter => break 'frames input,
+                    KeyCode::Backspace => { input.pop(); dirty = true}
+                    KeyCode::Char(c) if !c.is_control() => { input.push(c); dirty = true; },
+                    _ => {}
+                },
+                Event::Resize(..) => break,
+                _ => {}
+            }
+            if dirty {
+                    redraw_prompt(&mut stdout, &input);
+                    dirty = false;
+                }
+        }
+        moth_traj(&mut pos_x, &mut pos_y, &mut motion);
+    };
+
+    while event::poll(Duration::ZERO).unwrap_or(false) { let _ = event::read(); }
+    crossterm::terminal::disable_raw_mode().unwrap();
+    execute!(stdout, Show).unwrap();
+    println!("");
+    input
+    // TerminalGuard::drop restores raw mode off, cursor on, leaves alt screen
+
+}
+
+fn redraw_prompt(stdout: &mut io::Stdout, input: &str) {
+    let mut line = String::with_capacity(64 + input.len());
+    write!(
+        line,
+        "{}>  {}{}",
+        MoveTo(0, 11),
+        input,
+        Clear(ClearType::FromCursorDown) // erases rest of line + below (backspace residue)
+    )
+    .unwrap();
+    stdout.write_all(line.as_bytes()).unwrap();
+    stdout.flush().unwrap();
 }
 
 pub fn menu_print () {
@@ -130,7 +381,7 @@ pub fn file_check(){
     let path_folder: PathBuf = dirs::config_dir().expect("Config directory not found").join("file_moth");
     let path_config: PathBuf = dirs::config_dir().expect("Config directory not found").join("file_moth/file_moth_config.toml");
 
-    println!("++ Path: {}", &path_config.display());
+    //println!("++ Path: {}", &path_config.display());
 
     //let path = "projects_test.toml";
     //let path_folder = Path::new("~/.config/file_moth");
@@ -140,7 +391,7 @@ pub fn file_check(){
     //println!("test");
     if path_folder.exists(){
         //If the log file is found the amount of projects needs to be checked.
-        println!{"++ folder exists."};
+        //println!{"++ folder exists."};
     } else {
         // If the log file isn't found a new one is created.
         println!("config folder not found.");
@@ -150,7 +401,7 @@ pub fn file_check(){
     }
 
     if path_config.exists() {
-        println!("++ config file exists");
+        //println!("++ config file exists");
     }else {
         println!("config file doesn't exist.");
 
@@ -1100,6 +1351,19 @@ pub fn edit_projects(){
 // All the projectnames are printed
 pub fn view_projects (addiotional: &str) {
 
+    for _ in 1..=20 {
+        print!("ε*з");
+        io::stdout().flush().unwrap();
+        thread::sleep(Duration::from_millis(200));
+        print!("\x1b[0G\x1b[2K");
+        io::stdout().flush().unwrap();
+        print!("⦅*⦆");
+        io::stdout().flush().unwrap();
+        thread::sleep(Duration::from_millis(200));
+        print!("\x1b[0G\x1b[2K");
+        io::stdout().flush().unwrap();
+    }
+
     //let mut count = 0;
     match open_toml() {
         Ok(config) => {
@@ -1260,7 +1524,7 @@ pub fn settings () {
                 _ => {
                     print!("\x1b[1A\x1b[2K"); // move up 1 and erase the line
                     print!("\x1b[3A\x1b[2K"); // move up 3 and erase the line
-                    println!("  \x1b[1mInput not valid! Enter the number of the setting you want to adjust. Enter [b] to go back.\x1b[0m"); //print new line
+                    println!("  \x1b[1mEnter valid character! Enter [b] to go back.\x1b[0m"); //print new line
                     print!("\x1b[2B"); // go back down 3
                 }
             }
@@ -1279,27 +1543,4 @@ pub fn settings () {
             print!("\x1b[0A\x1b[2K");
         }
     }
-}
-
-pub fn art (){
-
-    let moth_3 = "\x1b[38;5;55m
-                            ü.      _.
-                             '\\-o ,/''
-            ___,x.Y----D-----''.b.'._----....b___,_.
-         ,-''    ,.,b  .     \\'i'',o'` .    ,__4'''x\\\\.
-        a'   `'  |. |  `_  ,,  ''A'     _.  |'  \\      '(.
-        \\.        'g'    ,-'    `     `.   '-v-'    '  ,|
-          ' b. .       ,''      L.      `.            S'
-             'B.'i'  ,Y,Y'@'. `/'`-  /F-\\'\\.   ,- ,_o''
-                '`-''  |_ _'        |_  |  `...---'
-                   \\.  Free             Earth  |-
-                    `\\_        ,,L         ,,
-                      ''f--'r'o' ''`---u--''
-    \x1b[0m";
-
-
-println!("{}", moth_3);
-//println!("Fuck da System");
-
 }

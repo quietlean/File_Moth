@@ -4,20 +4,27 @@ mod structs;
 
 //use crate::structs::structs::{Config, Settings, Project, General};
 
-use crate::utils::{art, edit_projects, file_check, menu_print, menu_print_intro, safe_dir, view_projects, open_toml};
+use crate::utils::{ edit_projects, file_check, menu_print, menu_print_intro, safe_dir, view_projects, open_toml};
+
 
 fn main() {
 
-    file_check();   // checking if config file exists
-    art();  // ascii art is printed
+    //external::com::menubar_app();
 
-    menu_print_intro();  // menu is printed
+    file_check();   // checking if config file exists
+    //art();  // ascii art is printed
+
+    let mut input = menu_print_intro();  // menu is printed
 
     //utils::open_log();
 
-    loop {
+    let mut start = 1;
 
-        let input = utils::print_input("");
+    loop {
+        if start != 1 {
+            input = utils::print_input("");
+        }
+        start = 0;
 
         match input.trim() {
             "q" => break,

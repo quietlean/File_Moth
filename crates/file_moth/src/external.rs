@@ -8,6 +8,9 @@ pub mod com {
     use std::collections::HashMap;
     use std::time::UNIX_EPOCH;
 
+    //use image;
+
+
 
     use crate::utils::{self, print_input, pause, pick_folder_ext};
     use crate::structs::{Project};

@@ -1,0 +1,8 @@
+[package]
+name = "moth_menu_app"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tray-icon = "0.28.0"
+winit = "0.30.13"
